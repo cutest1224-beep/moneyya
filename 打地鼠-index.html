@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>經典打地鼠</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kosugi+Maru&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      font-family: "Kosugi Maru", "Arial Rounded MT Bold", "PingFang TC", system-ui, sans-serif;
+      color: #59351f;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      overflow-x: hidden;
+      background:
+        radial-gradient(circle at 12% 18%, #fffdf4 0 12px, transparent 13px),
+        radial-gradient(circle at 88% 78%, #f6dca6 0 18px, transparent 19px),
+        radial-gradient(circle at 72% 12%, #fff6dc 0 8px, transparent 9px),
+        #f7e8c6;
+      background-size: 130px 130px, 170px 170px, 100px 100px, auto;
+    }
+
+    .game {
+      position: relative;
+      width: min(94vw, 570px);
+      padding: 22px;
+      overflow: hidden;
+      border: 5px solid #fff4ca;
+      border-radius: 32px;
+      background: #fff7da;
+      box-shadow: 0 18px 0 #c99858, 0 28px 50px rgba(105, 65, 30, 0.25);
+      transform-origin: center;
+    }
+
+    .game.shake {
+      animation: screen-shake 280ms ease;
+    }
+
+    .game::before,
+    .game::after {
+      content: "";
+      position: absolute;
+      z-index: 0;
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: rgba(255, 202, 76, 0.28);
+    }
+
+    .game::before {
+      top: -35px;
+      left: -25px;
+    }
+
+    .game::after {
+      right: -25px;
+      bottom: -35px;
+    }
+
+    header,
+    .board,
+    .tip {
+      position: relative;
+      z-index: 1;
+    }
+
+    h1 {
+      margin: 0 0 14px;
+      color: #e16b36;
+      font-size: clamp(1.65rem, 6vw, 2.35rem);
+      text-align: center;
+      text-shadow: 0 3px #fff, 0 5px #f4c868;
+    }
+
+    .status {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .card {
+      padding: 10px 14px;
+      border: 3px solid #edc76b;
+      border-radius: 17px;
+      text-align: center;
+      background: #fffdf1;
+      box-shadow: 0 5px 0 #d7a94f;
+    }
+
+    .card span {
+      display: block;
+      color: #9d784e;
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+    }
+
+    .card strong {
+      display: block;
+      margin-top: 2px;
+      color: #e65b37;
+      font-size: 1.55rem;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: clamp(12px, 3vw, 20px);
+      padding: clamp(14px, 4vw, 24px);
+      border: 4px solid #d4a163;
+      border-radius: 25px;
+      background:
+        radial-gradient(circle, rgba(255, 255, 255, 0.42) 2px, transparent 3px),
+        #efd39a;
+      background-size: 24px 24px;
+    }
+
+    .hole {
+      position: relative;
+      aspect-ratio: 1.15;
+      overflow: hidden;
+      border: 0;
+      border-radius: 50%;
+      background:
+        repeating-radial-gradient(ellipse at 50% 42%, transparent 0 7px, rgba(255,255,255,.07) 8px 9px),
+        radial-gradient(ellipse at 50% 38%, #2d160d 0 39%, #4f2c17 40% 55%, #91603a 56% 72%, #6f4227 73% 100%);
+      box-shadow:
+        inset 0 8px 8px rgba(0, 0, 0, 0.35),
+        0 6px 0 #6b3b22,
+        0 9px 12px rgba(91, 54, 25, 0.22);
+      cursor: pointer;
+    }
+
+    .hole::after {
+      content: "";
+      position: absolute;
+      inset: auto 4% -3% 4%;
+      z-index: 3;
+      height: 28%;
+      border-radius: 50%;
+      background: #83502f;
+    }
+
+    .mole {
+      position: absolute;
+      z-index: 2;
+      left: 50%;
+      bottom: -82%;
+      font-size: clamp(2.4rem, 11vw, 4.7rem);
+      line-height: 1;
+      transform: translateX(-50%) scale(0.8);
+      transition: bottom 170ms cubic-bezier(.12, 1.65, .35, 1), transform 170ms ease;
+      user-select: none;
+      pointer-events: none;
+      filter: drop-shadow(0 4px 2px rgba(0, 0, 0, 0.2));
+    }
+
+    .hole.active .mole {
+      bottom: 10%;
+      transform: translateX(-50%) scale(1);
+      animation: mole-bounce 420ms cubic-bezier(.2, 1.4, .35, 1);
+    }
+
+    .hole.hit .mole {
+      animation: mole-fly 460ms cubic-bezier(.15, .8, .3, 1) forwards;
+    }
+
+    .hole.miss {
+      animation: shake 220ms ease;
+    }
+
+    .points {
+      position: absolute;
+      z-index: 5;
+      top: 8%;
+      left: 50%;
+      color: #fff;
+      font-size: 1.35rem;
+      font-weight: 900;
+      opacity: 0;
+      pointer-events: none;
+      text-shadow: 0 2px 3px rgba(0, 0, 0, 0.35);
+      transform: translate(-50%, 12px);
+    }
+
+    .points.show {
+      animation: float-up 650ms ease forwards;
+    }
+
+    .dirt,
+    .particle {
+      position: absolute;
+      z-index: 6;
+      width: var(--size, 9px);
+      height: var(--size, 9px);
+      border-radius: 50%;
+      pointer-events: none;
+      background: var(--color, #b7793d);
+    }
+
+    .dirt {
+      left: 50%;
+      bottom: 23%;
+      animation: dirt-pop 520ms ease-out forwards;
+    }
+
+    .particle {
+      left: 50%;
+      top: 48%;
+      animation: particle-burst 620ms ease-out forwards;
+    }
+
+    .combo {
+      position: absolute;
+      z-index: 8;
+      top: 45%;
+      left: 50%;
+      width: max-content;
+      color: #ff6d55;
+      font-size: clamp(1.5rem, 7vw, 2.8rem);
+      font-weight: 900;
+      opacity: 0;
+      pointer-events: none;
+      text-shadow: 0 3px #fff, 0 6px #ffd45e;
+      transform: translate(-50%, -50%) scale(0.35) rotate(-8deg);
+    }
+
+    .combo.show {
+      animation: combo-pop 760ms cubic-bezier(.18, 1.4, .32, 1) forwards;
+    }
+
+    .timer-card.danger {
+      border-color: #ff6b62;
+      background: #fff0e9;
+      animation: timer-pulse 500ms ease infinite alternate;
+    }
+
+    .timer-card.danger strong,
+    .timer-card.danger span {
+      color: #e43d37;
+    }
+
+    .tip {
+      margin: 16px 0 2px;
+      color: #9a7045;
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .overlay {
+      position: absolute;
+      z-index: 10;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: rgba(84, 52, 28, 0.52);
+      backdrop-filter: blur(6px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms ease;
+    }
+
+    .overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .dialog {
+      width: min(100%, 330px);
+      padding: 30px;
+      border: 5px solid #fff2b6;
+      border-radius: 28px;
+      text-align: center;
+      background: #fff9df;
+      box-shadow: 0 12px 0 #d89b45, 0 24px 45px rgba(71, 39, 18, 0.4);
+      transform: scale(0.86);
+      transition: transform 200ms cubic-bezier(.2, 1.3, .4, 1);
+    }
+
+    .overlay.show .dialog {
+      transform: scale(1);
+    }
+
+    .dialog h2 {
+      margin: 0 0 8px;
+      color: #e66439;
+      font-size: 2rem;
+    }
+
+    .dialog p {
+      margin: 0 0 22px;
+      font-size: 1.1rem;
+    }
+
+    .dialog strong {
+      color: #e66439;
+      font-size: 1.5rem;
+    }
+
+    #restart {
+      width: 100%;
+      border: 0;
+      border-radius: 15px;
+      padding: 13px 20px;
+      color: #5b351f;
+      background: #ffd457;
+      box-shadow: 0 6px 0 #d99e35;
+      font: inherit;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform 100ms ease, box-shadow 100ms ease;
+    }
+
+    #restart:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #d99e35;
+    }
+
+    @keyframes shake {
+      25% { transform: translateX(-5px); }
+      50% { transform: translateX(5px); }
+      75% { transform: translateX(-3px); }
+    }
+
+    @keyframes screen-shake {
+      20% { transform: translate(-5px, 2px) rotate(-0.5deg); }
+      40% { transform: translate(5px, -2px) rotate(0.5deg); }
+      60% { transform: translate(-3px, 1px); }
+      80% { transform: translate(3px, -1px); }
+    }
+
+    @keyframes mole-bounce {
+      0% { transform: translateX(-50%) translateY(45%) scale(.65); }
+      55% { transform: translateX(-50%) translateY(-8%) scale(1.12); }
+      78% { transform: translateX(-50%) translateY(2%) scale(.95); }
+      100% { transform: translateX(-50%) scale(1); }
+    }
+
+    @keyframes mole-fly {
+      0% { bottom: 10%; transform: translateX(-50%) scale(1); opacity: 1; }
+      35% { bottom: 42%; transform: translateX(-50%) scale(1.2) rotate(90deg); }
+      100% { bottom: 110%; transform: translateX(25%) scale(.65) rotate(420deg); opacity: 0; }
+    }
+
+    @keyframes dirt-pop {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(.6); }
+      100% { opacity: 0; transform: translate(calc(-50% + var(--x)), var(--y)) scale(1); }
+    }
+
+    @keyframes particle-burst {
+      0% { opacity: 1; transform: translate(-50%, -50%) scale(.5); }
+      100% { opacity: 0; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(1.2); }
+    }
+
+    @keyframes combo-pop {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(.35) rotate(-8deg); }
+      25% { opacity: 1; transform: translate(-50%, -50%) scale(1.18) rotate(3deg); }
+      65% { opacity: 1; transform: translate(-50%, -58%) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -85%) scale(.9); }
+    }
+
+    @keyframes timer-pulse {
+      from { transform: scale(1); box-shadow: 0 5px 0 #d7a94f; }
+      to { transform: scale(1.04); box-shadow: 0 5px 0 #df5a4f, 0 0 18px rgba(255, 67, 58, .45); }
+    }
+
+    @keyframes float-up {
+      0% { opacity: 0; transform: translate(-50%, 12px) scale(0.7); }
+      30% { opacity: 1; }
+      100% { opacity: 0; transform: translate(-50%, -26px) scale(1.15); }
+    }
+
+    @media (max-height: 700px) {
+      body { padding: 10px; }
+      .game { padding: 14px; }
+      h1 { margin-bottom: 8px; }
+      .status { margin-bottom: 11px; }
+      .board { gap: 10px; padding: 12px; }
+      .tip { margin-top: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="game">
+    <header>
+      <h1>🔨 歡樂打地鼠</h1>
+      <div class="status">
+        <div class="card timer-card" id="timerCard">
+          <span>目前分數</span>
+          <strong id="score">0</strong>
+        </div>
+        <div class="card">
+          <span>剩餘時間</span>
+          <strong><span id="time">30</span> 秒</strong>
+        </div>
+      </div>
+    </header>
+
+    <section class="board" id="board" aria-label="打地鼠遊戲區"></section>
+    <div class="combo" id="combo">COMBO ×3!</div>
+    <p class="tip">打中地鼠 +10 分，點到空洞 -5 分</p>
+
+    <div class="overlay" id="gameOver">
+      <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+        <h2 id="resultTitle">時間到！</h2>
+        <p>你的最終分數是<br><strong id="finalScore">0</strong> 分</p>
+        <button id="restart" type="button">重新開始</button>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const board = document.querySelector("#board");
+    const scoreDisplay = document.querySelector("#score");
+    const timeDisplay = document.querySelector("#time");
+    const finalScoreDisplay = document.querySelector("#finalScore");
+    const gameOverOverlay = document.querySelector("#gameOver");
+    const restartButton = document.querySelector("#restart");
+    const game = document.querySelector(".game");
+    const timerCard = document.querySelector("#timerCard");
+    const comboDisplay = document.querySelector("#combo");
+
+    const holes = [];
+    let score = 0;
+    let timeLeft = 30;
+    let combo = 0;
+    let activeHole = -1;
+    let gameRunning = false;
+    let moleTimer;
+    let nextMoleTimer;
+    let countdownTimer;
+    let audioContext;
+
+    function getAudioContext() {
+      if (!audioContext) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioContext = new AudioContext();
+      }
+      if (audioContext?.state === "suspended") audioContext.resume();
+      return audioContext;
+    }
+
+    function playTone(frequency, duration, type = "sine", volume = 0.12, delay = 0) {
+      const audio = getAudioContext();
+      if (!audio) return;
+
+      const oscillator = audio.createOscillator();
+      const gain = audio.createGain();
+      const start = audio.currentTime + delay;
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(frequency, start);
+      gain.gain.setValueAtTime(volume, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+      oscillator.connect(gain);
+      gain.connect(audio.destination);
+      oscillator.start(start);
+      oscillator.stop(start + duration);
+    }
+
+    function playPopSound() {
+      playTone(430, 0.08, "sine", 0.08);
+      playTone(720, 0.12, "sine", 0.1, 0.055);
+    }
+
+    function playHitSound() {
+      playTone(150, 0.1, "square", 0.13);
+      playTone(95, 0.16, "triangle", 0.11, 0.04);
+    }
+
+    function playOopsSound() {
+      playTone(360, 0.13, "sawtooth", 0.06);
+      playTone(260, 0.16, "sawtooth", 0.055, 0.11);
+      playTone(190, 0.2, "sawtooth", 0.05, 0.24);
+    }
+
+    function playTickSound() {
+      playTone(timeLeft === 1 ? 760 : 560, 0.08, "square", 0.045);
+    }
+
+    for (let index = 0; index < 9; index += 1) {
+      const hole = document.createElement("button");
+      hole.className = "hole";
+      hole.type = "button";
+      hole.setAttribute("aria-label", `第 ${index + 1} 個洞`);
+      hole.innerHTML = '<span class="mole">🐹</span><span class="points"></span>';
+      hole.addEventListener("click", () => handleHoleClick(index));
+      board.appendChild(hole);
+      holes.push(hole);
+    }
+
+    function updateScore(amount, hole) {
+      score += amount;
+      scoreDisplay.textContent = score;
+
+      const points = hole.querySelector(".points");
+      points.textContent = amount > 0 ? `+${amount}` : amount;
+      points.style.color = amount > 0 ? "#fff36a" : "#ffddd6";
+      points.classList.remove("show");
+      void points.offsetWidth;
+      points.classList.add("show");
+    }
+
+    function createBurst(hole, type, count) {
+      const colors = type === "dirt"
+        ? ["#9b6134", "#bd8048", "#714226"]
+        : ["#ff6b6b", "#ffd93d", "#6bcb77", "#5cc8ff", "#c77dff"];
+
+      for (let index = 0; index < count; index += 1) {
+        const particle = document.createElement("span");
+        const angle = (Math.PI * 2 * index) / count + Math.random() * 0.45;
+        const distance = type === "dirt" ? 35 + Math.random() * 38 : 42 + Math.random() * 58;
+        particle.className = type;
+        particle.style.setProperty("--x", `${Math.cos(angle) * distance}px`);
+        particle.style.setProperty("--y", `${Math.sin(angle) * distance - (type === "dirt" ? 20 : 0)}px`);
+        particle.style.setProperty("--size", `${5 + Math.random() * 8}px`);
+        particle.style.setProperty("--color", colors[Math.floor(Math.random() * colors.length)]);
+        hole.appendChild(particle);
+        particle.addEventListener("animationend", () => particle.remove());
+      }
+    }
+
+    function showCombo() {
+      comboDisplay.textContent = `COMBO ×${combo}!`;
+      comboDisplay.classList.remove("show");
+      void comboDisplay.offsetWidth;
+      comboDisplay.classList.add("show");
+      createBurst(holes[activeHole], "particle", 18);
+      playTone(880, 0.1, "sine", 0.08);
+      playTone(1100, 0.14, "sine", 0.08, 0.08);
+    }
+
+    function handleHoleClick(index) {
+      if (!gameRunning) return;
+      getAudioContext();
+
+      const hole = holes[index];
+      if (index === activeHole) {
+        combo += 1;
+        updateScore(10, hole);
+        playHitSound();
+        createBurst(hole, "particle", combo >= 3 ? 22 : 12);
+        if (combo >= 3) showCombo();
+        hole.classList.add("hit");
+        hideMole();
+        scheduleMole(280);
+      } else {
+        combo = 0;
+        updateScore(-5, hole);
+        playOopsSound();
+        game.classList.remove("shake");
+        void game.offsetWidth;
+        game.classList.add("shake");
+        hole.classList.remove("miss");
+        void hole.offsetWidth;
+        hole.classList.add("miss");
+      }
+    }
+
+    function showMole() {
+      if (!gameRunning) return;
+
+      let nextHole;
+      do {
+        nextHole = Math.floor(Math.random() * holes.length);
+      } while (nextHole === activeHole);
+
+      activeHole = nextHole;
+      holes[activeHole].classList.remove("hit");
+      holes[activeHole].classList.add("active");
+      createBurst(holes[activeHole], "dirt", 9);
+      playPopSound();
+
+      clearTimeout(moleTimer);
+      moleTimer = setTimeout(() => {
+        combo = 0;
+        hideMole();
+        scheduleMole(250 + Math.random() * 450);
+      }, 1500);
+    }
+
+    function hideMole() {
+      clearTimeout(moleTimer);
+      if (activeHole >= 0) {
+        holes[activeHole].classList.remove("active");
+        const previousHole = holes[activeHole];
+        setTimeout(() => previousHole.classList.remove("hit"), 500);
+      }
+      activeHole = -1;
+    }
+
+    function scheduleMole(delay) {
+      clearTimeout(nextMoleTimer);
+      nextMoleTimer = setTimeout(showMole, delay);
+    }
+
+    function endGame() {
+      gameRunning = false;
+      clearInterval(countdownTimer);
+      clearTimeout(moleTimer);
+      clearTimeout(nextMoleTimer);
+      hideMole();
+      finalScoreDisplay.textContent = score;
+      timerCard.classList.remove("danger");
+      gameOverOverlay.classList.add("show");
+      restartButton.focus();
+    }
+
+    function startGame() {
+      clearInterval(countdownTimer);
+      clearTimeout(moleTimer);
+      clearTimeout(nextMoleTimer);
+
+      holes.forEach(hole => {
+        hole.classList.remove("active", "hit", "miss");
+      });
+
+      score = 0;
+      timeLeft = 30;
+      combo = 0;
+      activeHole = -1;
+      gameRunning = true;
+      scoreDisplay.textContent = score;
+      timeDisplay.textContent = timeLeft;
+      timerCard.classList.remove("danger");
+      comboDisplay.classList.remove("show");
+      gameOverOverlay.classList.remove("show");
+
+      scheduleMole(450);
+      countdownTimer = setInterval(() => {
+        timeLeft -= 1;
+        timeDisplay.textContent = timeLeft;
+        if (timeLeft <= 5 && timeLeft > 0) {
+          timerCard.classList.add("danger");
+          playTickSound();
+        }
+        if (timeLeft <= 0) endGame();
+      }, 1000);
+    }
+
+    document.addEventListener("pointerdown", getAudioContext, { once: true });
+    restartButton.addEventListener("click", startGame);
+    startGame();
+  </script>
+</body>
+</html>

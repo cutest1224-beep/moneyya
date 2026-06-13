@@ -1,0 +1,777 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>朝代配對．歷史挑戰</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
+      color: #f4ead0;
+      --gold: #d8b66a;
+      --gold-light: #ffe2a0;
+      --blue: #164b78;
+      --blue-light: #56a6d8;
+      --ink: #07111d;
+      --panel: rgba(8, 24, 39, 0.94);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      background:
+        radial-gradient(circle at 12% 18%, rgba(40, 121, 174, 0.24), transparent 24%),
+        radial-gradient(circle at 88% 78%, rgba(28, 88, 138, 0.22), transparent 25%),
+        repeating-radial-gradient(circle at 50% 50%, transparent 0 24px, rgba(63, 130, 170, 0.035) 25px 27px),
+        #050b12;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.28;
+      background-image:
+        linear-gradient(45deg, transparent 46%, #2c6d99 47% 49%, transparent 50%),
+        linear-gradient(-45deg, transparent 46%, #2c6d99 47% 49%, transparent 50%);
+      background-size: 48px 48px;
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.8), transparent 35%, transparent 65%, rgba(0, 0, 0, 0.8));
+    }
+
+    .app {
+      position: relative;
+      width: min(1500px, 96vw);
+      margin: 0 auto;
+      padding: 28px 0 34px;
+    }
+
+    .map-link {
+      position: fixed;
+      z-index: 20;
+      top: 14px;
+      left: 14px;
+      padding: 8px 12px;
+      border: 1px solid var(--gold);
+      border-radius: 5px;
+      color: #ffe5a3;
+      background: rgba(7, 22, 35, 0.94);
+      text-decoration: none;
+      font-size: 0.78rem;
+      font-weight: 700;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 20px;
+      padding: 0 8px;
+    }
+
+    .title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .seal {
+      display: grid;
+      width: 56px;
+      height: 56px;
+      place-items: center;
+      border: 2px solid #f4b79f;
+      color: #ffd4c2;
+      background: #8d2b22;
+      font-size: 1.3rem;
+      font-weight: 900;
+      line-height: 1;
+      box-shadow: inset 0 0 0 4px #6c1c18;
+      transform: rotate(-3deg);
+    }
+
+    h1 {
+      margin: 0;
+      color: var(--gold-light);
+      font-size: clamp(1.8rem, 4vw, 3.1rem);
+      letter-spacing: 0.12em;
+      text-shadow: 0 3px 0 #593c12, 0 0 24px rgba(255, 211, 118, 0.22);
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      color: #8ebcda;
+      font-size: 0.85rem;
+      letter-spacing: 0.16em;
+    }
+
+    .attempts {
+      min-width: 145px;
+      padding: 10px 18px;
+      border: 1px solid var(--gold);
+      border-radius: 4px;
+      text-align: center;
+      background: rgba(6, 18, 30, 0.85);
+      box-shadow: inset 0 0 0 3px rgba(216, 182, 106, 0.08);
+    }
+
+    .attempts span {
+      display: block;
+      color: #88b4d1;
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+    }
+
+    .attempts strong {
+      color: var(--gold-light);
+      font-size: 1.65rem;
+    }
+
+    .game-layout {
+      display: grid;
+      grid-template-columns: minmax(580px, 1.35fr) minmax(360px, 0.8fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--gold);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.34), inset 0 0 0 4px rgba(216, 182, 106, 0.06);
+    }
+
+    .panel::before,
+    .panel::after {
+      content: "◆";
+      position: absolute;
+      z-index: 1;
+      color: var(--gold);
+      font-size: 0.8rem;
+    }
+
+    .panel::before {
+      top: 6px;
+      left: 8px;
+    }
+
+    .panel::after {
+      right: 8px;
+      bottom: 6px;
+    }
+
+    .panel-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 52px;
+      padding: 12px 20px;
+      border-bottom: 1px solid rgba(216, 182, 106, 0.55);
+      background:
+        linear-gradient(90deg, rgba(20, 77, 117, 0.72), rgba(7, 25, 42, 0.5)),
+        repeating-linear-gradient(45deg, transparent 0 8px, rgba(255,255,255,.025) 9px 10px);
+    }
+
+    .panel-heading h2 {
+      margin: 0;
+      color: #f9e5b0;
+      font-size: 1.05rem;
+      letter-spacing: 0.12em;
+    }
+
+    .panel-heading small {
+      color: #8eb7d0;
+      font-size: 0.7rem;
+    }
+
+    .dynasty-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 13px;
+      padding: 18px;
+    }
+
+    .dynasty-card {
+      position: relative;
+      min-height: 205px;
+      overflow: hidden;
+      border: 2px solid var(--gold);
+      border-radius: 6px;
+      background:
+        radial-gradient(circle at 20% 18%, rgba(99, 176, 219, 0.23), transparent 25%),
+        linear-gradient(145deg, #154e7d, #0b2d4b 65%);
+      box-shadow:
+        inset 0 0 0 4px rgba(8, 24, 39, 0.72),
+        inset 0 0 0 5px rgba(216, 182, 106, 0.28),
+        0 7px 0 #061725;
+      transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+    }
+
+    .dynasty-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 100% 0, transparent 0 25px, rgba(79, 164, 212, 0.12) 26px 28px, transparent 29px),
+        radial-gradient(circle at 0 100%, transparent 0 34px, rgba(79, 164, 212, 0.1) 35px 37px, transparent 38px);
+    }
+
+    .dynasty-card.drag-over {
+      border-color: #fff0ae;
+      box-shadow: inset 0 0 24px rgba(255, 222, 134, 0.22), 0 0 22px rgba(255, 210, 99, 0.36);
+      transform: translateY(-3px);
+    }
+
+    .dynasty-card.wrong {
+      animation: wrong-flash 300ms ease;
+    }
+
+    .dynasty-name {
+      position: relative;
+      padding: 14px 16px 10px;
+      color: #ffedb4;
+      font-size: 2.2rem;
+      font-weight: 900;
+      letter-spacing: 0.22em;
+      text-align: center;
+      text-indent: 0.22em;
+      text-shadow: 0 3px 0 #624517, 0 5px 8px rgba(0, 0, 0, 0.45);
+    }
+
+    .drop-zone {
+      position: relative;
+      display: flex;
+      min-height: 125px;
+      align-content: flex-start;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin: 0 12px 12px;
+      padding: 10px;
+      border: 1px dashed rgba(151, 205, 235, 0.55);
+      border-radius: 5px;
+      background: rgba(3, 14, 24, 0.46);
+    }
+
+    .drop-zone:empty::before {
+      content: "將事件置於此處";
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      color: rgba(157, 197, 220, 0.48);
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+    }
+
+    .events-panel {
+      position: sticky;
+      top: 16px;
+    }
+
+    .events-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      max-height: calc(100vh - 150px);
+      overflow-y: auto;
+      padding: 16px;
+      scrollbar-color: #3479a4 #081725;
+      scrollbar-width: thin;
+    }
+
+    .event-card {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 58px;
+      padding: 10px 13px;
+      border: 2px solid #3984b7;
+      border-radius: 6px;
+      color: #eaf6ff;
+      background:
+        linear-gradient(120deg, rgba(22, 74, 113, 0.48), transparent 58%),
+        #091827;
+      box-shadow: inset 0 0 0 2px #06101a, 0 4px 0 #06101a, 0 7px 12px rgba(0, 0, 0, 0.24);
+      cursor: grab;
+      user-select: none;
+      transition: transform 160ms ease, opacity 160ms ease, border-color 160ms ease;
+    }
+
+    .event-card:hover {
+      border-color: #71c0ec;
+      transform: translateY(-2px);
+    }
+
+    .event-card.dragging {
+      opacity: 0.35;
+      transform: scale(0.97);
+    }
+
+    .event-card.returning {
+      animation: card-return 320ms ease;
+    }
+
+    .event-icon {
+      display: grid;
+      flex: 0 0 38px;
+      width: 38px;
+      height: 38px;
+      place-items: center;
+      border: 1px solid rgba(216, 182, 106, 0.65);
+      border-radius: 50%;
+      background: #102e48;
+      font-family: system-ui, sans-serif;
+      font-size: 1.25rem;
+    }
+
+    .event-text {
+      font-size: 0.92rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+
+    .event-card.matched {
+      min-height: 35px;
+      flex: 1 1 46%;
+      gap: 5px;
+      padding: 5px 7px;
+      border: 1px solid #65cf8b;
+      color: #eaffef;
+      background: linear-gradient(135deg, #176340, #0d3928);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.08), 0 2px 0 #061c13;
+      cursor: default;
+      animation: match-in 360ms cubic-bezier(.2, 1.4, .35, 1);
+    }
+
+    .event-card.matched .event-icon {
+      flex-basis: 24px;
+      width: 24px;
+      height: 24px;
+      border-color: rgba(171, 241, 191, 0.7);
+      font-size: 0.8rem;
+    }
+
+    .event-card.matched .event-text {
+      font-size: 0.68rem;
+      letter-spacing: 0;
+    }
+
+    .completion {
+      position: fixed;
+      z-index: 30;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      overflow: hidden;
+      background: rgba(2, 8, 14, 0.86);
+      backdrop-filter: blur(8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 220ms ease;
+    }
+
+    .completion.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .completion.show::before,
+    .completion.show::after {
+      content: "";
+      position: absolute;
+      width: 75vmax;
+      height: 75vmax;
+      border-radius: 50%;
+      background: repeating-conic-gradient(from 0deg, rgba(255, 211, 97, 0.22) 0 3deg, transparent 3deg 10deg);
+      animation: golden-spin 10s linear infinite;
+    }
+
+    .completion.show::after {
+      width: 50vmax;
+      height: 50vmax;
+      animation-direction: reverse;
+      animation-duration: 7s;
+    }
+
+    .result-card {
+      position: relative;
+      z-index: 2;
+      width: min(430px, 100%);
+      padding: 38px 28px;
+      border: 2px solid #ffe4a0;
+      border-radius: 8px;
+      text-align: center;
+      background:
+        radial-gradient(circle at 50% 0, rgba(255, 220, 126, 0.18), transparent 42%),
+        #0b2235;
+      box-shadow: 0 0 0 6px #5e451c, 0 0 45px rgba(255, 211, 98, 0.55);
+      transform: scale(0.78);
+      transition: transform 300ms cubic-bezier(.2, 1.3, .35, 1);
+    }
+
+    .completion.show .result-card {
+      transform: scale(1);
+    }
+
+    .result-card h2 {
+      margin: 0 0 12px;
+      color: #ffe39b;
+      font-size: 2.25rem;
+      letter-spacing: 0.18em;
+      text-shadow: 0 3px #67490f;
+    }
+
+    .result-card p {
+      margin: 0 0 24px;
+      color: #c8deeb;
+      line-height: 1.8;
+    }
+
+    .result-card strong {
+      color: #ffe49e;
+      font-size: 2rem;
+    }
+
+    #restart {
+      width: 100%;
+      border: 1px solid #ffe5a3;
+      border-radius: 4px;
+      padding: 12px 20px;
+      color: #172332;
+      background: linear-gradient(#ffe8a5, #cfa64f);
+      box-shadow: 0 5px 0 #775818;
+      font: inherit;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      cursor: pointer;
+    }
+
+    #restart:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #775818;
+    }
+
+    @keyframes wrong-flash {
+      0%, 100% { border-color: var(--gold); }
+      35%, 70% { border-color: #ff5252; background-color: rgba(146, 21, 21, 0.65); }
+    }
+
+    @keyframes card-return {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); border-color: #ff5d5d; }
+      50% { transform: translateX(7px); border-color: #ff5d5d; }
+      75% { transform: translateX(-4px); }
+    }
+
+    @keyframes match-in {
+      0% { opacity: 0; transform: scale(1.25); }
+      55% { transform: scale(0.92); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes golden-spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @media (max-width: 900px) {
+      .app {
+        width: min(96vw, 680px);
+        padding-top: 18px;
+      }
+
+      header {
+        align-items: center;
+      }
+
+      .game-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .events-panel {
+        position: static;
+        grid-row: 1;
+      }
+
+      .events-list {
+        display: flex;
+        max-height: none;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scroll-snap-type: x proximity;
+      }
+
+      .event-card {
+        flex: 0 0 min(260px, 78vw);
+        scroll-snap-align: start;
+      }
+
+      .dynasty-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .dynasty-card {
+        min-height: 180px;
+      }
+    }
+
+    @media (max-width: 540px) {
+      header {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .seal {
+        width: 46px;
+        height: 46px;
+        font-size: 1rem;
+      }
+
+      h1 {
+        font-size: 1.65rem;
+      }
+
+      .attempts {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 7px 14px;
+      }
+
+      .attempts span {
+        display: inline;
+      }
+
+      .attempts strong {
+        font-size: 1.3rem;
+      }
+
+      .dynasty-grid {
+        padding: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="map-link" href="../大冒險地圖/index.html">← 回到大地圖</a>
+  <main class="app">
+    <header>
+      <div class="title-wrap">
+        <div class="seal" aria-hidden="true">史學</div>
+        <div>
+          <h1>朝代配對</h1>
+          <p class="subtitle">將歷史事件歸入正確的朝代</p>
+        </div>
+      </div>
+      <div class="attempts" aria-live="polite">
+        <span>嘗試次數</span>
+        <strong id="attemptCount">0</strong>
+      </div>
+    </header>
+
+    <div class="game-layout">
+      <section class="panel dynasties-panel">
+        <div class="panel-heading">
+          <h2>朝代格</h2>
+          <small>每格可放多張事件卡</small>
+        </div>
+        <div class="dynasty-grid" id="dynastyGrid"></div>
+      </section>
+
+      <section class="panel events-panel">
+        <div class="panel-heading">
+          <h2>歷史事件</h2>
+          <small id="remainingCount">尚餘 16 張</small>
+        </div>
+        <div class="events-list" id="eventsList"></div>
+      </section>
+    </div>
+  </main>
+
+  <div class="completion" id="completion">
+    <section class="result-card" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+      <h2 id="resultTitle">全數配對成功</h2>
+      <p>你已完成所有歷史事件！<br>總嘗試次數：<strong id="finalAttempts">0</strong></p>
+      <button id="restart" type="button">再玩一次</button>
+    </section>
+  </div>
+
+  <script>
+    const dynasties = [
+      { id: 1, name: "秦" },
+      { id: 2, name: "漢" },
+      { id: 3, name: "唐" },
+      { id: 4, name: "宋" },
+      { id: 5, name: "明" },
+      { id: 6, name: "清" }
+    ];
+
+    const events = [
+      { id: "e1", dynasty_id: 1, text: "統一六國", icon: "⚔️" },
+      { id: "e2", dynasty_id: 1, text: "修築萬里長城", icon: "🧱" },
+      { id: "e3", dynasty_id: 1, text: "焚書坑儒", icon: "🔥" },
+      { id: "e4", dynasty_id: 2, text: "張騫通西域", icon: "🐪" },
+      { id: "e5", dynasty_id: 2, text: "文景之治", icon: "📜" },
+      { id: "e6", dynasty_id: 2, text: "罷黜百家獨尊儒術", icon: "📖" },
+      { id: "e7", dynasty_id: 3, text: "貞觀之治", icon: "👑" },
+      { id: "e8", dynasty_id: 3, text: "安史之亂", icon: "💥" },
+      { id: "e9", dynasty_id: 3, text: "玄奘西行取經", icon: "🧘" },
+      { id: "e10", dynasty_id: 4, text: "王安石變法", icon: "📜" },
+      { id: "e11", dynasty_id: 4, text: "岳飛抗金", icon: "🗡️" },
+      { id: "e12", dynasty_id: 5, text: "鄭和下西洋", icon: "⛵" },
+      { id: "e13", dynasty_id: 5, text: "永樂大典編成", icon: "📚" },
+      { id: "e14", dynasty_id: 6, text: "鴉片戰爭", icon: "💣" },
+      { id: "e15", dynasty_id: 6, text: "康熙盛世", icon: "🌅" },
+      { id: "e16", dynasty_id: 6, text: "辛亥革命終結", icon: "🏛️" }
+    ];
+
+    const dynastyGrid = document.querySelector("#dynastyGrid");
+    const eventsList = document.querySelector("#eventsList");
+    const attemptCount = document.querySelector("#attemptCount");
+    const remainingCount = document.querySelector("#remainingCount");
+    const completion = document.querySelector("#completion");
+    const finalAttempts = document.querySelector("#finalAttempts");
+    const restartButton = document.querySelector("#restart");
+
+    let attempts = 0;
+    let matchedCount = 0;
+    let draggedCard = null;
+
+    function shuffle(items) {
+      const shuffled = [...items];
+      for (let index = shuffled.length - 1; index > 0; index -= 1) {
+        const target = Math.floor(Math.random() * (index + 1));
+        [shuffled[index], shuffled[target]] = [shuffled[target], shuffled[index]];
+      }
+      return shuffled;
+    }
+
+    function createEventCard(event) {
+      const card = document.createElement("article");
+      card.className = "event-card";
+      card.draggable = true;
+      card.dataset.eventId = event.id;
+      card.dataset.dynastyId = event.dynasty_id;
+      card.innerHTML = `
+        <span class="event-icon" aria-hidden="true">${event.icon}</span>
+        <span class="event-text">${event.text}</span>
+      `;
+
+      card.addEventListener("dragstart", handleDragStart);
+      card.addEventListener("dragend", handleDragEnd);
+      return card;
+    }
+
+    function handleDragStart(event) {
+      draggedCard = event.currentTarget;
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/plain", draggedCard.dataset.eventId);
+      requestAnimationFrame(() => draggedCard?.classList.add("dragging"));
+    }
+
+    function handleDragEnd() {
+      draggedCard?.classList.remove("dragging");
+      document.querySelectorAll(".dynasty-card").forEach(card => card.classList.remove("drag-over"));
+      draggedCard = null;
+    }
+
+    function handleDrop(event) {
+      event.preventDefault();
+      const dynastyCard = event.currentTarget;
+      dynastyCard.classList.remove("drag-over");
+      if (!draggedCard || draggedCard.classList.contains("matched")) return;
+
+      attempts += 1;
+      attemptCount.textContent = attempts;
+
+      const isCorrect = Number(draggedCard.dataset.dynastyId) === Number(dynastyCard.dataset.dynastyId);
+      if (isCorrect) {
+        const dropZone = dynastyCard.querySelector(".drop-zone");
+        draggedCard.classList.remove("dragging", "returning");
+        draggedCard.classList.add("matched");
+        draggedCard.draggable = false;
+        dropZone.appendChild(draggedCard);
+        matchedCount += 1;
+        updateRemaining();
+
+        if (matchedCount === events.length) {
+          window.setTimeout(showCompletion, 450);
+        }
+      } else {
+        dynastyCard.classList.remove("wrong");
+        draggedCard.classList.remove("returning");
+        void dynastyCard.offsetWidth;
+        void draggedCard.offsetWidth;
+        dynastyCard.classList.add("wrong");
+        draggedCard.classList.add("returning");
+      }
+    }
+
+    function updateRemaining() {
+      const remaining = events.length - matchedCount;
+      remainingCount.textContent = `尚餘 ${remaining} 張`;
+    }
+
+    function showCompletion() {
+      localStorage.setItem("cert_dynasty", "true");
+      finalAttempts.textContent = attempts;
+      completion.classList.add("show");
+      restartButton.focus();
+    }
+
+    function renderGame() {
+      attempts = 0;
+      matchedCount = 0;
+      draggedCard = null;
+      attemptCount.textContent = "0";
+      completion.classList.remove("show");
+      dynastyGrid.replaceChildren();
+      eventsList.replaceChildren();
+
+      dynasties.forEach(dynasty => {
+        const card = document.createElement("section");
+        card.className = "dynasty-card";
+        card.dataset.dynastyId = dynasty.id;
+        card.innerHTML = `
+          <div class="dynasty-name">${dynasty.name}</div>
+          <div class="drop-zone" aria-label="${dynasty.name}朝事件掉落區"></div>
+        `;
+        card.addEventListener("dragover", event => {
+          event.preventDefault();
+          event.dataTransfer.dropEffect = "move";
+        });
+        card.addEventListener("dragenter", () => card.classList.add("drag-over"));
+        card.addEventListener("dragleave", event => {
+          if (!card.contains(event.relatedTarget)) card.classList.remove("drag-over");
+        });
+        card.addEventListener("drop", handleDrop);
+        dynastyGrid.appendChild(card);
+      });
+
+      shuffle(events).forEach(event => {
+        eventsList.appendChild(createEventCard(event));
+      });
+      updateRemaining();
+    }
+
+    restartButton.addEventListener("click", renderGame);
+    renderGame();
+  </script>
+</body>
+</html>

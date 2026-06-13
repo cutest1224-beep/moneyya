@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>理財小島打怪練習</title>
+  <style>
+    :root {
+      font-family: "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+      color: #253947;
+      --sky: #b9dce5;
+      --mist: #eaf5f3;
+      --ink: #253947;
+      --green: #55ad6c;
+      --yellow: #edbc45;
+      --red: #df5e59;
+      --wood: #9a6b43;
+      --paper: #fffdf2;
+      --pixel-shadow: 4px 4px 0 rgba(45, 69, 68, .22);
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 18px;
+      background:
+        radial-gradient(circle at 18% 18%, rgba(255,255,255,.75) 0 3px, transparent 4px),
+        radial-gradient(circle at 82% 72%, rgba(255,255,255,.55) 0 4px, transparent 5px),
+        linear-gradient(#b8dce6, #d8e9e6);
+      background-size: 70px 70px, 95px 95px, auto;
+    }
+    button { font: inherit; }
+    .game {
+      position: relative; width: min(100%, 1040px); min-height: 720px; overflow: hidden;
+      border: 4px solid #f7f1cd; border-radius: 22px; background: #d9eeeb;
+      box-shadow: 0 12px 0 #7f9fa2, 0 30px 70px rgba(40,69,76,.3);
+      image-rendering: pixelated;
+    }
+
+    .map-link {
+      position: fixed;
+      z-index: 40;
+      top: 14px;
+      left: 14px;
+      padding: 8px 12px;
+      border: 3px solid #678887;
+      border-radius: 7px;
+      color: #294b4e;
+      background: #fff8d8;
+      box-shadow: 3px 4px #77918c;
+      text-decoration: none;
+      font-size: 0.78rem;
+      font-weight: 900;
+    }
+    .topbar {
+      position: relative; z-index: 20; display: flex; align-items: center; justify-content: space-between;
+      gap: 14px; padding: 15px 20px; border-bottom: 4px solid #7ca2a3; background: #f8f3d8;
+    }
+    h1 {
+      margin: 0; color: #31535a; font-size: clamp(1.15rem, 4vw, 1.8rem); letter-spacing: .08em;
+      text-shadow: 2px 0 #fff, 0 2px #fff, 2px 2px #8db3aa;
+    }
+    .coins {
+      flex: 0 0 auto; padding: 8px 13px; border: 3px solid #a8782d; border-radius: 8px;
+      color: #684918; background: #ffe18a; font-weight: 900; box-shadow: var(--pixel-shadow);
+    }
+    .coins.pop { animation: coin-pop 350ms steps(3); }
+    .screen { display: none; min-height: 650px; }
+    .screen.active { display: block; }
+    .loading {
+      min-height: 650px; display: grid; place-items: center; text-align: center;
+      background: linear-gradient(#c9e5ea 0 55%, #a8d29d 55%);
+    }
+    .loading-island {
+      position: relative; width: 150px; height: 85px; margin: 0 auto 20px;
+      border-radius: 50%; background: #86bd78; box-shadow: inset 0 -18px #6a985f, 0 18px 0 #72543b;
+      animation: island-float 1.2s ease-in-out infinite alternate;
+    }
+    .loading-island::before { content: "🌳"; position: absolute; left: 20px; top: -50px; font-size: 4rem; }
+    .loading-island::after { content: "🏡"; position: absolute; right: 16px; top: -34px; font-size: 3rem; }
+    .loading-dots span { display: inline-block; animation: dot 900ms infinite; }
+    .loading-dots span:nth-child(2) { animation-delay: 150ms; }
+    .loading-dots span:nth-child(3) { animation-delay: 300ms; }
+    .battle {
+      position: relative; min-height: 650px; padding: 18px 24px 24px;
+      background: linear-gradient(#c7e7eb 0 46%, #b7d9a5 46%);
+    }
+    .island {
+      position: absolute; z-index: 0; left: 5%; right: 5%; top: 72px; height: 285px;
+      border: 4px solid #668c68; border-radius: 50% 50% 42% 42%;
+      background:
+        radial-gradient(circle at 20% 25%, #f5df8c 0 3px, transparent 4px),
+        radial-gradient(circle at 75% 62%, #f8b0ad 0 3px, transparent 4px),
+        linear-gradient(150deg, #92c982, #70ad69);
+      background-size: 26px 26px, 31px 31px, auto;
+      box-shadow: inset -20px -18px rgba(52,116,70,.18), 0 15px 0 #6f8b60, 0 24px 0 #8e7354;
+      transform: perspective(800px) rotateX(8deg);
+    }
+    .garden-decor { position: absolute; z-index: 1; font-size: 2rem; filter: drop-shadow(2px 3px rgba(0,0,0,.15)); }
+    .tree-a { left: 5%; top: 82px; } .tree-b { right: 7%; top: 105px; }
+    .bench { left: 46%; top: 230px; } .fountain { left: 47%; top: 85px; }
+    .level {
+      position: relative; z-index: 3; width: max-content; max-width: 100%; margin: 0 auto 8px;
+      padding: 6px 13px; border: 2px solid #688d8c; border-radius: 6px; color: #31545a;
+      background: rgba(246,250,235,.92); font-size: .78rem; font-weight: 900; letter-spacing: .07em;
+    }
+    .fighters {
+      position: relative; z-index: 3; display: grid; grid-template-columns: 1fr 1fr; gap: 30px;
+      align-items: end; max-width: 750px; margin: 8px auto 12px;
+    }
+    .fighter { text-align: center; }
+    .name {
+      display: inline-block; max-width: 100%; padding: 5px 10px; border: 2px solid #698e87;
+      border-radius: 6px; color: #28484b; background: rgba(255,253,235,.94); font-size: .86rem; font-weight: 900;
+    }
+    .meaning { display: block; margin-top: 2px; color: #64756f; font-size: .65rem; font-weight: 500; }
+    .sprite {
+      height: 105px; display: grid; place-items: center; font-size: 5rem;
+      filter: drop-shadow(4px 7px rgba(48,72,62,.25));
+    }
+    .player-avatar {
+      position: relative; width: 58px; height: 75px; margin: auto; filter: drop-shadow(4px 7px rgba(48,72,62,.25));
+    }
+    .player-avatar::before {
+      content: ""; position: absolute; left: 14px; top: 4px; width: 34px; height: 34px;
+      border: 4px solid #4c382c; border-radius: 45% 45% 48% 48%; background: #f2c59c;
+      box-shadow: inset 0 8px #4d372c;
+    }
+    .player-avatar::after {
+      content: "•‿•"; position: absolute; left: 8px; top: 39px; width: 46px; height: 35px;
+      border: 4px solid #385f68; border-radius: 5px; color: #4a342d; background: #6fbdc5;
+      font-size: 13px; line-height: 18px; text-align: center;
+    }
+    .sprite.attack, .player-avatar.attack { animation: attack 380ms steps(4); }
+    .sprite.hurt, .player-avatar.hurt { animation: hurt 380ms steps(4); }
+    .hp-wrap { max-width: 280px; margin: 3px auto 0; }
+    .hp-label { display: flex; justify-content: space-between; margin-bottom: 3px; color: #294d4c; font-size: .72rem; font-weight: 900; }
+    .hp-track { height: 18px; overflow: hidden; border: 3px solid #4f6965; border-radius: 5px; background: #d9d2bd; box-shadow: 3px 3px rgba(49,78,75,.18); }
+    .hp-bar { height: 100%; width: 100%; background: var(--green); transition: width 350ms steps(5), background 180ms; }
+    .hp-bar.yellow { background: var(--yellow); }
+    .hp-bar.red { background: var(--red); animation: hp-pulse 450ms steps(2) infinite alternate; }
+    .question-box {
+      position: relative; z-index: 4; max-width: 840px; margin: 0 auto; padding: 15px 18px;
+      border: 3px solid #6e8a83; border-radius: 9px; color: var(--ink); background: var(--paper);
+      box-shadow: var(--pixel-shadow); text-align: center;
+    }
+    .question-box::before {
+      content: ""; position: absolute; right: 22%; top: -12px; width: 18px; height: 18px;
+      border: 3px solid #6e8a83; border-right: 0; border-bottom: 0; background: var(--paper); transform: rotate(45deg);
+    }
+    #question { margin: 0; font-size: clamp(.92rem,2.4vw,1.12rem); font-weight: 800; line-height: 1.55; }
+    .answers { position: relative; z-index: 4; display: grid; grid-template-columns: 1fr 1fr; gap: 9px; max-width: 840px; margin: 14px auto 0; }
+    .answer {
+      min-height: 55px; padding: 10px 12px; border: 3px solid #608b94; border-radius: 7px;
+      color: #263e47; background: #eef8f5; box-shadow: 3px 4px #668183; cursor: pointer;
+      font-size: .84rem; font-weight: 700; transition: transform 100ms, filter 100ms;
+    }
+    .answer:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.04); }
+    .answer:disabled { cursor: default; opacity: .8; }
+    .answer.correct { border-color: #438c59; background: #ccebcf; }
+    .answer.wrong { border-color: #b94b48; background: #f3cbc7; }
+    .answer-letter { color: #a46e13; font-weight: 900; }
+    .battle-actions { position: relative; z-index: 4; display: flex; justify-content: center; margin-top: 14px; }
+    .bag-button, .use-button, .close-button, .buy-button, .next-level, .restart {
+      border: 3px solid #526d69; border-radius: 7px; padding: 9px 16px; color: #263d3d;
+      background: #f4e3a0; box-shadow: 3px 4px #65736a; font-weight: 900; cursor: pointer;
+    }
+    button:active:not(:disabled) { transform: translateY(2px); box-shadow: 1px 2px #65736a; }
+    button:disabled { filter: grayscale(.7); opacity: .45; cursor: default; }
+    .message {
+      position: absolute; z-index: 12; left: 50%; top: 49%; width: max-content; max-width: 90%;
+      padding: 10px 16px; border: 3px solid #fff; border-radius: 7px; opacity: 0; pointer-events: none;
+      color: white; background: #3f9a61; font-weight: 900; text-align: center; transform: translate(-50%,-50%) scale(.7);
+    }
+    .message.bad { background: #bd5552; }
+    .message.show { animation: message-pop 1.85s steps(5) forwards; }
+    .critical {
+      position: absolute; z-index: 13; inset: 0; display: grid; place-items: center; opacity: 0; pointer-events: none;
+      color: #fff3a6; font-size: clamp(2.4rem,9vw,5rem); font-weight: 1000;
+      text-shadow: 4px 4px #a62e32, -2px -2px #a62e32;
+    }
+    .critical.show { animation: critical 700ms steps(5); }
+    .game.flash-good { animation: good-flash 200ms steps(2); }
+    .game.shake { animation: screen-shake 300ms steps(5); }
+    .bag {
+      position: absolute; z-index: 30; inset: 0; display: grid; place-items: center; padding: 20px;
+      background: rgba(64,91,94,.55); backdrop-filter: blur(4px); opacity: 0; pointer-events: none; transition: opacity 150ms;
+    }
+    .bag.show { opacity: 1; pointer-events: auto; }
+    .bag-card { width: min(480px,100%); padding: 20px; border: 4px solid #795a3e; border-radius: 10px; background: #fff9df; box-shadow: 8px 8px rgba(50,70,67,.3); }
+    .bag-card h2 { margin: 0 0 13px; color: #4e4a31; }
+    .inventory-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; padding: 11px; border: 2px solid #a4b69f; border-radius: 6px; background: #edf4df; }
+    .inventory-row small { color: #687267; }
+    .active-buff { display: none; margin: 9px 0 0; padding: 7px; border: 2px solid #ce9e2b; color: #765617; background: #fff0a5; text-align: center; font-weight: 900; }
+    .active-buff.show { display: block; }
+    .close-button { width: 100%; margin-top: 13px; background: #cbd8d0; }
+    .shop {
+      position: relative; min-height: 650px; padding: 25px;
+      background:
+        linear-gradient(rgba(255,255,255,.18),rgba(255,255,255,.18)),
+        repeating-linear-gradient(90deg,#9dcf91 0 32px,#96c788 33px 64px);
+    }
+    .shop::before { content: "🌳　　　　🌼　🌷　　　　🌳"; display: block; text-align: center; font-size: 2rem; }
+    .shop-sign {
+      max-width: 600px; margin: 3px auto 18px; padding: 13px; border: 4px solid #70492c; border-radius: 7px;
+      color: #49341f; background: repeating-linear-gradient(0deg,#d5a765 0 13px,#c99759 14px 27px);
+      box-shadow: 5px 6px #6c5d43; text-align: center;
+    }
+    .shop-sign h2 { margin: 0 0 4px; }
+    .shop-status { display: flex; justify-content: center; gap: 18px; margin-top: 6px; font-size: .86rem; font-weight: 900; }
+    .shop-items { display: grid; grid-template-columns: repeat(3,1fr); gap: 13px; max-width: 870px; margin: auto; }
+    .shop-item { padding: 17px 12px; border: 4px solid #836143; border-radius: 8px; color: #3e4638; background: #fff8dc; box-shadow: 5px 6px #6e765f; text-align: center; }
+    .item-icon { font-size: 2.8rem; }
+    .shop-item h3 { margin: 5px 0; }
+    .shop-item p { min-height: 42px; margin: 0 0 10px; color: #68705e; font-size: .78rem; }
+    .buy-button { width: 100%; background: #ffe08a; }
+    .shop-stock { margin-top: 8px; color: #6e6249; font-size: .76rem; }
+    .next-level { display: block; margin: 24px auto 0; background: #c9ebc7; }
+    .end-screen { min-height: 650px; display: grid; place-items: center; padding: 25px; background: linear-gradient(#c7e7eb 0 52%,#9cca8e 52%); text-align: center; }
+    .end-screen.game-over { background: linear-gradient(#ad8586,#805e61); }
+    .end-card { width: min(520px,100%); padding: 28px; border: 4px solid #6c8275; border-radius: 10px; background: #fffbe5; box-shadow: 8px 9px rgba(55,78,72,.3); }
+    .end-icon { font-size: 4.5rem; }
+    .end-card h2 { margin: 4px 0 9px; color: #3d6663; }
+    .stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin: 18px 0; }
+    .stat { padding: 11px 5px; border: 2px solid #93aaa0; border-radius: 6px; background: #e8f3df; }
+    .stat strong { display: block; color: #a57018; font-size: 1.25rem; }
+    .restart { background: #f2d57d; }
+    @keyframes island-float { to { transform: translateY(-10px); } }
+    @keyframes dot { 50% { transform: translateY(-5px); opacity: .35; } }
+    @keyframes coin-pop { 50% { transform: scale(1.18); } }
+    @keyframes attack { 50% { transform: translateX(28px) scale(1.08); } }
+    @keyframes hurt { 25% { transform: translateX(-8px); filter: brightness(1.7); } 60% { transform: translateX(8px); } }
+    @keyframes hp-pulse { to { filter: brightness(1.55); box-shadow: 0 0 10px #d43a35; } }
+    @keyframes message-pop { 15%,72% { opacity:1; transform:translate(-50%,-50%) scale(1); } 100% { opacity:0; transform:translate(-50%,-65%) scale(.9); } }
+    @keyframes good-flash { 50% { box-shadow: inset 0 0 80px #57d87a; } }
+    @keyframes screen-shake { 20%{transform:translate(-5px,2px)} 40%{transform:translate(5px,-2px)} 60%{transform:translate(-3px,1px)} 80%{transform:translate(3px,-1px)} }
+    @keyframes critical { 0%{opacity:0;transform:scale(.25);background:rgba(212,58,58,.5)} 35%{opacity:1;transform:scale(1.05)} 100%{opacity:0;transform:scale(.9)} }
+    @media (max-width: 700px) {
+      body { padding: 6px; } .game { min-height: calc(100vh - 12px); border-radius: 13px; }
+      .topbar { padding: 11px; } .battle { padding: 13px 9px 20px; }
+      .island { left: -8%; right: -8%; } .garden-decor { display: none; }
+      .fighters { gap: 10px; } .sprite { height: 84px; font-size: 3.8rem; }
+      .player-avatar { transform: scale(.82); } .name { font-size: .72rem; }
+      .answers { grid-template-columns: 1fr; gap: 7px; } .answer { min-height: 47px; }
+      .shop { padding: 15px 9px; } .shop-items { grid-template-columns: 1fr; }
+      .shop-item p { min-height: auto; } .stats { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <a class="map-link" href="../大冒險地圖/index.html">← 回到大地圖</a>
+  <main class="game" id="game">
+    <header class="topbar">
+      <h1>理財小島打怪練習</h1>
+      <div class="coins" id="coinCounter">💰 金幣：<span id="coins">0</span></div>
+    </header>
+
+    <section class="screen active loading" id="loadingScreen">
+      <div>
+        <div class="loading-island"></div>
+        <h2>正在整理理財練習題</h2>
+        <p id="loadingText">連線到小島題庫中<span class="loading-dots"><span>．</span><span>．</span><span>．</span></span></p>
+      </div>
+    </section>
+
+    <section class="screen battle" id="battleScreen">
+      <div class="island"></div>
+      <span class="garden-decor tree-a">🌳</span><span class="garden-decor tree-b">🌲</span>
+      <span class="garden-decor bench">🪑</span><span class="garden-decor fountain">⛲</span>
+      <div class="level" id="levelText"></div>
+      <div class="fighters">
+        <div class="fighter">
+          <div class="name">我方．親子理財練習者</div>
+          <div class="sprite"><div class="player-avatar" id="playerSprite" aria-label="男生小阿凡達"></div></div>
+          <div class="hp-wrap"><div class="hp-label"><span>我方 HP</span><span id="playerHpText">100 / 100</span></div><div class="hp-track"><div class="hp-bar" id="playerHpBar"></div></div></div>
+        </div>
+        <div class="fighter">
+          <div class="name"><span id="monsterName"></span><span class="meaning" id="monsterMeaning"></span></div>
+          <div class="sprite" id="monsterSprite"></div>
+          <div class="hp-wrap"><div class="hp-label"><span>挑戰 HP</span><span id="monsterHpText">100 / 100</span></div><div class="hp-track"><div class="hp-bar" id="monsterHpBar"></div></div></div>
+        </div>
+      </div>
+      <div class="question-box"><p id="question"></p></div>
+      <div class="answers" id="answers"></div>
+      <div class="battle-actions"><button class="bag-button" id="bagButton" type="button">🎒 背包</button></div>
+      <div class="message" id="message"></div>
+      <div class="critical" id="critical">CRITICAL!</div>
+    </section>
+
+    <section class="screen shop" id="shopScreen">
+      <div class="shop-sign">
+        <h2>🌿 花園補給小攤</h2><div id="lootText"></div>
+        <div class="shop-status"><span>💰 金幣：<b id="shopCoins">0</b></span><span>❤️ HP：<b id="shopHp">100</b></span></div>
+      </div>
+      <div class="shop-items">
+        <article class="shop-item"><div class="item-icon">🧪</div><h3>甘露水</h3><p>戰鬥中使用，立即補 50 HP</p><button class="buy-button" data-item="potion" data-price="30">30 金幣購買</button><div class="shop-stock">持有：<span id="potionStock">0</span></div></article>
+        <article class="shop-item"><div class="item-icon">💎</div><h3>元寶雨</h3><p>背包中啟用，下一次答對造成 50 傷害</p><button class="buy-button" data-item="critical" data-price="40">40 金幣購買</button><div class="shop-stock">持有：<span id="criticalStock">0</span></div></article>
+        <article class="shop-item"><div class="item-icon">🛡</div><h3>救命符</h3><p>HP 歸零時自動復活，回到 1 HP</p><button class="buy-button" data-item="revive" data-price="80">80 金幣購買</button><div class="shop-stock">持有：<span id="reviveStock">0</span></div></article>
+      </div>
+      <button class="next-level" id="nextLevel" type="button">前往下一個生活挑戰 ➜</button>
+    </section>
+
+    <section class="screen end-screen" id="endScreen">
+      <div class="end-card"><div class="end-icon" id="endIcon">🏝️</div><h2 id="endTitle"></h2><p id="endMessage"></p><div class="stats" id="stats"></div><button class="restart" id="restart" type="button">重新開始</button></div>
+    </section>
+
+    <div class="bag" id="bag">
+      <section class="bag-card">
+        <h2>🎒 親子理財背包</h2>
+        <div class="inventory-row"><span>🧪 甘露水 × <strong id="bagPotion">0</strong><br><small>立即恢復 50 HP</small></span><button class="use-button" id="usePotion">使用</button></div>
+        <div class="inventory-row"><span>💎 元寶雨 × <strong id="bagCritical">0</strong><br><small>下一次答對造成 50 傷害</small></span><button class="use-button" id="useCritical">啟用</button></div>
+        <div class="inventory-row"><span>🛡 救命符 × <strong id="bagRevive">0</strong><br><small>死亡時自動使用，不可手動啟用</small></span><button class="use-button" disabled>自動</button></div>
+        <div class="active-buff" id="activeBuff">💎 元寶雨已準備：下一次答對將觸發暴擊</div>
+        <button class="close-button" id="closeBag" type="button">返回練習</button>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    // Google Sheets 公開 CSV；若瀏覽器或網路阻擋，會自動改用下方內建題庫。
+    const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQkRoYHkpAkmE5JLhEXNHqO4MuibrKxEQTTpR2T3mRvN1nxAG5oLyNQXedJT22q1Z6sJbSggKJKK3SY/pub?output=csv";
+    const FALLBACK = [
+      { question:"建立緊急預備金，通常建議先準備多少生活費？", correct:"約 3 到 6 個月", options:["約 3 到 6 個月","只要一天","完全不需要","固定十年"] },
+      { question:"記帳最重要的目的為何？", correct:"了解金錢流向並改善規劃", options:["了解金錢流向並改善規劃","增加花錢罪惡感","與別人比較收入","記得發票號碼"] },
+      { question:"看到高報酬且宣稱零風險的投資，較適當的做法是？", correct:"先查證並評估風險", options:["先查證並評估風險","立刻借錢投入","把全部存款投入","不看合約"] },
+      { question:"規劃預算時，哪一種做法較健康？", correct:"保留彈性並定期檢視", options:["保留彈性並定期檢視","永遠不可調整","只記收入不記支出","完全憑感覺"] },
+      { question:"信用卡帳單較理想的處理方式是？", correct:"在期限前全額繳清", options:["在期限前全額繳清","只繳最低金額","一直延後","辦更多卡來繳"] },
+      { question:"分散投資的主要目的為何？", correct:"降低單一資產帶來的風險", options:["降低單一資產帶來的風險","保證獲利","增加手續費","追逐短期熱門標的"] }
+    ];
+    const CHALLENGES = [
+      { emoji:"🐺🍎", name:"記帳蘋果鬼", meaning:"忘記記帳，錢花去哪裡不知道" },
+      { emoji:"🦂🍌", name:"預算香蕉精", meaning:"想買太多，沒有先分配預算" },
+      { emoji:"👹🛍️", name:"衝動購物怪", meaning:"看到特價、滿額贈就忍不住" },
+      { emoji:"🐲💳", name:"信用卡巨龍", meaning:"先刷後付，忽略還款與利息風險" },
+      { emoji:"👑💰", name:"金錢選擇大魔王", meaning:"綜合判斷儲蓄、消費、風險與目標" }
+    ];
+
+    const $ = selector => document.querySelector(selector);
+    const game = $("#game");
+    let questions = [];
+    let level = 0, playerHp = 100, monsterHp = 100, coins = 0;
+    let correctCount = 0, potionsUsed = 0, penaltyLife = false, locked = false;
+    let criticalReady = false;
+    let inventory = { potion: 0, critical: 0, revive: 0 };
+
+    // 支援 CSV 中的逗號、換行及雙引號。
+    function parseCSV(text) {
+      const rows = []; let row = [], field = "", quoted = false;
+      for (let index = 0; index < text.length; index += 1) {
+        const char = text[index], next = text[index + 1];
+        if (char === '"' && quoted && next === '"') { field += '"'; index += 1; }
+        else if (char === '"') quoted = !quoted;
+        else if (char === "," && !quoted) { row.push(field.trim()); field = ""; }
+        else if ((char === "\n" || char === "\r") && !quoted) {
+          if (char === "\r" && next === "\n") index += 1;
+          row.push(field.trim()); if (row.some(Boolean)) rows.push(row); row = []; field = "";
+        } else field += char;
+      }
+      if (field || row.length) { row.push(field.trim()); rows.push(row); }
+      return rows.slice(1).map(columns => {
+        const options = columns.slice(1, 5).filter(value => value && value !== "空");
+        return { question: columns[0], correct: columns[1], options };
+      }).filter(item => item.question && item.correct && item.options.length >= 2);
+    }
+
+    function shuffle(items) {
+      const copy = [...items];
+      for (let index = copy.length - 1; index > 0; index -= 1) {
+        const target = Math.floor(Math.random() * (index + 1));
+        [copy[index], copy[target]] = [copy[target], copy[index]];
+      }
+      return copy;
+    }
+
+    async function loadQuestions() {
+      try {
+        const response = await fetch(CSV_URL, { cache: "no-store" });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const parsed = parseCSV(await response.text());
+        if (!parsed.length) throw new Error("題庫沒有有效資料");
+        questions = parsed;
+        $("#loadingText").textContent = `已載入 ${parsed.length} 題，準備登島！`;
+      } catch (error) {
+        questions = FALLBACK;
+        $("#loadingText").textContent = "雲端題庫暫時無法取得，改用內建練習題。";
+      }
+      window.setTimeout(startGame, 650);
+    }
+
+    function showScreen(selector) {
+      document.querySelectorAll(".screen").forEach(screen => screen.classList.remove("active"));
+      $(selector).classList.add("active");
+    }
+
+    function setCoins(value) {
+      coins = Math.max(0, value);
+      $("#coins").textContent = coins;
+      $("#shopCoins").textContent = coins;
+      const counter = $("#coinCounter");
+      counter.classList.remove("pop"); void counter.offsetWidth; counter.classList.add("pop");
+      updateShop();
+    }
+
+    function setBar(element, hp) {
+      element.style.width = `${Math.max(0, hp)}%`;
+      element.classList.remove("yellow", "red");
+      if (hp < 20) element.classList.add("red");
+      else if (hp < 50) element.classList.add("yellow");
+    }
+
+    function updateHp() {
+      setBar($("#playerHpBar"), playerHp);
+      setBar($("#monsterHpBar"), monsterHp);
+      $("#playerHpText").textContent = `${playerHp} / 100`;
+      $("#monsterHpText").textContent = `${monsterHp} / 100`;
+      $("#shopHp").textContent = playerHp;
+    }
+
+    function showMessage(text, type = "good") {
+      const message = $("#message");
+      message.textContent = text;
+      message.className = `message ${type}`;
+      void message.offsetWidth;
+      message.classList.add("show");
+    }
+
+    function animate(selector, className) {
+      const element = $(selector);
+      element.classList.remove(className); void element.offsetWidth; element.classList.add(className);
+      window.setTimeout(() => element.classList.remove(className), 450);
+    }
+
+    function drawQuestion() {
+      locked = false;
+      const item = questions[Math.floor(Math.random() * questions.length)];
+      $("#question").textContent = item.question;
+      const answers = $("#answers");
+      answers.replaceChildren();
+      shuffle(item.options).forEach((option, index) => {
+        const button = document.createElement("button");
+        button.className = "answer";
+        button.innerHTML = `<span class="answer-letter">${String.fromCharCode(65 + index)}.</span> ${option}`;
+        button.addEventListener("click", () => answerQuestion(button, option, item.correct));
+        answers.appendChild(button);
+      });
+    }
+
+    function answerQuestion(button, choice, correct) {
+      if (locked) return;
+      locked = true;
+      document.querySelectorAll(".answer").forEach(item => { item.disabled = true; });
+
+      if (choice === correct) {
+        correctCount += 1;
+        button.classList.add("correct");
+        setCoins(coins + 5);
+        const damage = criticalReady ? 50 : 25;
+        if (criticalReady) {
+          criticalReady = false;
+          const critical = $("#critical");
+          critical.classList.remove("show"); void critical.offsetWidth; critical.classList.add("show");
+          updateInventory();
+        }
+        monsterHp = Math.max(0, monsterHp - damage);
+        animate("#playerSprite", "attack");
+        animate("#monsterSprite", "hurt");
+        game.classList.remove("flash-good"); void game.offsetWidth; game.classList.add("flash-good");
+        showMessage(`判斷正確！挑戰 HP -${damage}，金幣 +5`);
+        updateHp();
+        window.setTimeout(() => monsterHp <= 0 ? defeatChallenge() : drawQuestion(), 1250);
+      } else {
+        button.classList.add("wrong");
+        document.querySelectorAll(".answer").forEach(item => {
+          if (item.textContent.slice(3).trim() === correct) item.classList.add("correct");
+        });
+        playerHp = Math.max(0, playerHp - 25);
+        animate("#monsterSprite", "attack");
+        animate("#playerSprite", "hurt");
+        game.classList.remove("shake"); void game.offsetWidth; game.classList.add("shake");
+        showMessage(`再想一想！正確答案：${correct}`, "bad");
+        updateHp();
+        window.setTimeout(() => playerHp <= 0 ? handleDeath() : drawQuestion(), 2000);
+      }
+    }
+
+    function handleDeath() {
+      if (inventory.revive > 0) {
+        inventory.revive -= 1;
+        playerHp = 1;
+        updateInventory(); updateHp();
+        showMessage("救命符自動發動！HP 回到 1");
+        window.setTimeout(drawQuestion, 1600);
+      } else if (!penaltyLife) {
+        playerHp = 1;
+        monsterHp = 100;
+        penaltyLife = true;
+        updateHp();
+        showMessage("這一關重來，但只剩 1 HP，要更小心判斷。", "bad");
+        window.setTimeout(drawQuestion, 1900);
+      } else {
+        endGame(false);
+      }
+    }
+
+    function defeatChallenge() {
+      const loot = 20 + Math.floor(Math.random() * 31);
+      setCoins(coins + loot);
+      $("#lootText").textContent = `完成「${CHALLENGES[level].name}」挑戰，獲得 ${loot} 枚金幣！`;
+      if (level === CHALLENGES.length - 1) window.setTimeout(() => endGame(true), 900);
+      else window.setTimeout(() => { updateInventory(); showScreen("#shopScreen"); }, 900);
+    }
+
+    function enterLevel() {
+      const challenge = CHALLENGES[level];
+      monsterHp = 100;
+      penaltyLife = false;
+      $("#levelText").textContent = `第 ${level + 1} 關｜我方 vs ${challenge.name}`;
+      $("#monsterName").textContent = challenge.name;
+      $("#monsterMeaning").textContent = challenge.meaning;
+      $("#monsterSprite").textContent = challenge.emoji;
+      updateHp();
+      showScreen("#battleScreen");
+      drawQuestion();
+    }
+
+    function updateInventory() {
+      $("#potionStock").textContent = inventory.potion;
+      $("#criticalStock").textContent = inventory.critical;
+      $("#reviveStock").textContent = inventory.revive;
+      $("#bagPotion").textContent = inventory.potion;
+      $("#bagCritical").textContent = inventory.critical;
+      $("#bagRevive").textContent = inventory.revive;
+      $("#usePotion").disabled = inventory.potion < 1 || playerHp >= 100;
+      $("#useCritical").disabled = inventory.critical < 1 || criticalReady;
+      $("#activeBuff").classList.toggle("show", criticalReady);
+      updateShop();
+    }
+
+    function updateShop() {
+      document.querySelectorAll(".buy-button").forEach(button => {
+        button.disabled = coins < Number(button.dataset.price);
+      });
+      $("#shopCoins").textContent = coins;
+      $("#shopHp").textContent = playerHp;
+    }
+
+    function buyItem(button) {
+      const price = Number(button.dataset.price);
+      if (coins < price) return;
+      setCoins(coins - price);
+      inventory[button.dataset.item] += 1;
+      updateInventory();
+    }
+
+    function usePotion() {
+      if (inventory.potion < 1 || playerHp >= 100) return;
+      inventory.potion -= 1;
+      potionsUsed += 1;
+      playerHp = Math.min(100, playerHp + 50);
+      updateHp(); updateInventory();
+      showMessage("甘露水恢復 50 HP");
+      $("#bag").classList.remove("show");
+    }
+
+    function useCritical() {
+      if (inventory.critical < 1 || criticalReady) return;
+      inventory.critical -= 1;
+      criticalReady = true;
+      updateInventory();
+      showMessage("元寶雨已準備，下一次答對將造成 50 傷害");
+      $("#bag").classList.remove("show");
+    }
+
+    function endGame(won) {
+      if (won) localStorage.setItem("cert_warrior", "true");
+      showScreen("#endScreen");
+      $("#endScreen").classList.toggle("game-over", !won);
+      $("#endIcon").textContent = won ? "🏝️✨" : "🌧️";
+      $("#endTitle").textContent = won ? "理財小島挑戰完成！" : "Game Over";
+      $("#endMessage").textContent = won
+        ? "你完成了五個生活理財挑戰，累積了很棒的判斷經驗。"
+        : "這次先休息一下，整理想法後再陪孩子一起挑戰。";
+      $("#stats").innerHTML = `
+        <div class="stat"><span>答對題數</span><strong>${correctCount}</strong></div>
+        <div class="stat"><span>剩餘金幣</span><strong>${coins}</strong></div>
+        <div class="stat"><span>使用甘露水</span><strong>${potionsUsed}</strong></div>
+      `;
+    }
+
+    function startGame() {
+      level = 0; playerHp = 100; monsterHp = 100; coins = 0;
+      correctCount = 0; potionsUsed = 0; penaltyLife = false; criticalReady = false;
+      inventory = { potion: 0, critical: 0, revive: 0 };
+      setCoins(0); updateInventory(); enterLevel();
+    }
+
+    $("#bagButton").addEventListener("click", () => { updateInventory(); $("#bag").classList.add("show"); });
+    $("#closeBag").addEventListener("click", () => $("#bag").classList.remove("show"));
+    $("#usePotion").addEventListener("click", usePotion);
+    $("#useCritical").addEventListener("click", useCritical);
+    document.querySelectorAll(".buy-button").forEach(button => button.addEventListener("click", () => buyItem(button)));
+    $("#nextLevel").addEventListener("click", () => { level += 1; enterLevel(); });
+    $("#restart").addEventListener("click", startGame);
+
+    loadQuestions();
+  </script>
+</body>
+</html>

@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>大冒險地圖</title>
+  <style>
+    :root {
+      font-family: "Arial Rounded MT Bold", "PingFang TC", system-ui, sans-serif;
+      color: #294244;
+      --green: #62b879;
+      --gold: #efbd4e;
+      --red: #dd625d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 15% 18%, rgba(255,255,255,.72) 0 4px, transparent 5px),
+        radial-gradient(circle at 85% 72%, rgba(255,255,255,.52) 0 5px, transparent 6px),
+        linear-gradient(#b9e0e8, #dcebd1);
+      background-size: 80px 80px, 110px 110px, auto;
+    }
+    button, a { font: inherit; }
+    .map {
+      position: relative;
+      display: grid;
+      width: 100vw;
+      height: 100vh;
+      place-items: center;
+      overflow: hidden;
+      background: #d8e2d4;
+    }
+    .map-stage {
+      position: relative;
+      width: min(100vw, calc(100vh * 1.776833));
+      max-width: 100vw;
+      max-height: 100vh;
+      aspect-ratio: 1672 / 941;
+    }
+    .map-image {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .info-panel {
+      position: fixed;
+      z-index: 8;
+      top: 14px;
+      right: 14px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 10px;
+      border: 2px solid rgba(106, 69, 36, .75);
+      border-radius: 12px;
+      color: #4f3823;
+      background: rgba(255, 244, 208, .9);
+      box-shadow: 0 4px 15px rgba(56, 41, 24, .25);
+      backdrop-filter: blur(4px);
+      font-weight: 900;
+    }
+    .reset {
+      padding: 7px 10px; border: 2px solid #9a7460; border-radius: 9px;
+      color: #61493d; background: #f3dfca; box-shadow: 0 4px 0 #af8d74; cursor: pointer;
+    }
+    .hotspot {
+      position: absolute;
+      z-index: 5;
+      display: block;
+      border: 0;
+      border-radius: 18px;
+      padding: 0;
+      background: transparent;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 150ms, box-shadow 150ms;
+    }
+    .hotspot:hover, .hotspot:focus-visible {
+      outline: none;
+      background: rgba(255, 244, 174, .18);
+      box-shadow: 0 0 28px 13px rgba(255, 239, 157, .42);
+    }
+    .hotspot-dynasty { left: 10.2%; top: 29.3%; width: 15.5%; height: 13.5%; }
+    .hotspot-idiom { left: 74.1%; top: 29.4%; width: 15.7%; height: 13.5%; }
+    .hotspot-warrior { left: 10.1%; top: 77.2%; width: 16%; height: 13%; }
+    .hotspot-gate { left: 41.4%; top: 65.2%; width: 18.2%; height: 12.5%; }
+    .stamp {
+      position: absolute;
+      z-index: 7;
+      right: -8%;
+      top: -22%;
+      display: none;
+      width: clamp(30px, 4vw, 58px);
+      aspect-ratio: 1;
+      place-items: center;
+      border: 4px solid #247342;
+      border-radius: 50%;
+      color: white;
+      background: #46a968;
+      box-shadow: 0 3px 0 #1d5933, 0 0 12px rgba(255,255,255,.8);
+      font-size: clamp(1rem, 2.5vw, 2rem);
+      font-weight: 900;
+      transform: rotate(-12deg);
+    }
+    .hotspot.completed .stamp { display: grid; }
+    .cover {
+      position: fixed;
+      z-index: 100;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: #211a14;
+      cursor: pointer;
+      opacity: 1;
+      transition: opacity 650ms ease;
+    }
+    .cover.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .cover img {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      object-fit: contain;
+    }
+    .modal {
+      position: fixed; z-index: 20; inset: 0; display: grid; place-items: center; padding: 20px;
+      background: rgba(38, 59, 60, .68); backdrop-filter: blur(6px);
+      opacity: 0; pointer-events: none; transition: opacity 180ms;
+    }
+    .modal.show { opacity: 1; pointer-events: auto; }
+    .door-panel {
+      position: relative; width: min(680px, 100%); padding: 28px; border: 5px solid #d0a65d;
+      border-radius: 24px; background: #fff9dd; box-shadow: 0 14px 0 #765936, 0 30px 60px rgba(0,0,0,.35);
+    }
+    .close { position: absolute; top: 10px; right: 12px; border: 0; color: #6b5740; background: none; font-size: 1.5rem; cursor: pointer; }
+    .door-panel h2 { margin: 0 0 6px; text-align: center; }
+    .hint { margin: 0 0 20px; color: #7a7968; text-align: center; font-size: .85rem; }
+    .slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .slot {
+      display: grid; min-height: 130px; place-items: center; padding: 9px; border: 4px dashed #a98d62;
+      border-radius: 17px; color: #8a7555; background: #e7dcc0; text-align: center; transition: 150ms;
+    }
+    .slot.over { transform: scale(1.04); border-color: #488a68; }
+    .slot.correct { border-style: solid; border-color: #41945d; color: #286a40; background: #d5efd6; }
+    .slot.wrong { animation: wrong 300ms ease; }
+    .slot-label { display: block; font-weight: 900; }
+    .bag-title { margin: 22px 0 8px; font-weight: 900; }
+    .cert-bag { display: flex; min-height: 105px; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; padding: 13px; border: 3px solid #8b7154; border-radius: 15px; background: #cda873; }
+    .certificate {
+      width: 130px; padding: 12px 8px; border: 3px solid #c69432; border-radius: 13px;
+      color: #674812; background: #ffe6a1; box-shadow: 0 5px 0 #98702a; text-align: center;
+      font-weight: 900; cursor: grab; touch-action: none; user-select: none;
+    }
+    .certificate.dragging { opacity: .45; }
+    .certificate.placed { margin: auto; cursor: default; }
+    .empty { color: #765f45; font-size: .82rem; }
+    .victory { display: none; padding: 35px 15px; text-align: center; }
+    .victory.show { display: block; }
+    .door-content.hidden { display: none; }
+    .victory h2 { color: #bb7a16; font-size: 2rem; }
+    .again { border: 3px solid #4f8064; border-radius: 12px; padding: 11px 22px; color: #244a35; background: #bfe5c4; box-shadow: 0 5px 0 #63886b; font-weight: 900; cursor: pointer; }
+    @keyframes wrong { 30% { background:#f5bbb5; transform:translateX(-6px); } 65% { transform:translateX(6px); border-color:var(--red); } }
+    @media (max-width: 700px) {
+      .info-panel { top: 7px; right: 7px; padding: 5px 7px; font-size: .74rem; }
+      .reset { padding: 5px 7px; font-size: .7rem; }
+      .slots { gap: 6px; } .slot { min-height: 115px; font-size: .8rem; }
+      .door-panel { padding: 24px 12px; } .certificate { width: 105px; font-size: .8rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="cover" id="cover" role="button" tabindex="0" aria-label="點擊進入大冒險地圖">
+    <img src="cover.png" alt="四印之門：理財學園冒險傳，點擊任何部位開始">
+  </div>
+
+  <aside class="info-panel">
+    <span>持有 <span id="certCount">0</span> / 3</span>
+      <button class="reset" id="resetProgress" type="button">🔄 清除進度</button>
+  </aside>
+
+  <main class="map">
+    <div class="map-stage">
+      <img class="map-image" src="map-bg.png" alt="大冒險地圖">
+      <a class="hotspot hotspot-dynasty" data-cert="cert_dynasty" href="../示範1_朝代配對/index.html" aria-label="進入朝代配對"><span class="stamp">✓</span></a>
+      <a class="hotspot hotspot-idiom" data-cert="cert_idiom" href="../示範2_成語填字/index.html" aria-label="進入成語填字"><span class="stamp">✓</span></a>
+      <a class="hotspot hotspot-warrior" data-cert="cert_warrior" href="../示範3_打怪RPG/index.html" aria-label="進入打怪 RPG"><span class="stamp">✓</span></a>
+      <button class="hotspot hotspot-gate" id="openGate" type="button" aria-label="開啟中央實印之門"></button>
+    </div>
+  </main>
+
+  <div class="modal" id="gateModal">
+    <section class="door-panel" role="dialog" aria-modal="true" aria-labelledby="doorTitle">
+      <button class="close" id="closeModal" aria-label="關閉">×</button>
+      <div class="door-content" id="doorContent">
+        <h2 id="doorTitle">將憑證放入大門凹槽</h2>
+        <p class="hint">拖曳徽章，或在平板上先點徽章再點凹槽</p>
+        <div class="slots">
+          <div class="slot" data-type="dynasty"><span><span class="slot-label">朝代</span>等待憑證</span></div>
+          <div class="slot" data-type="idiom"><span><span class="slot-label">成語</span>等待憑證</span></div>
+          <div class="slot" data-type="warrior"><span><span class="slot-label">勇者</span>等待憑證</span></div>
+        </div>
+        <div class="bag-title">🎒 憑證背包</div>
+        <div class="cert-bag" id="certBag"></div>
+      </div>
+      <div class="victory" id="victory">
+        <div style="font-size:4rem">🏆</div><h2>冒險完成！</h2>
+        <p>總冒險時長：<strong id="duration">00 分 00 秒</strong></p>
+        <button class="again" id="again" type="button">再次冒險</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const CERTS = [
+      { storage: "cert_dynasty", type: "dynasty", icon: "🎴", name: "朝代之印" },
+      { storage: "cert_idiom", type: "idiom", icon: "📝", name: "成語之印" },
+      { storage: "cert_warrior", type: "warrior", icon: "⚔️", name: "勇者之印" }
+    ];
+    const modal = document.querySelector("#gateModal");
+    const bag = document.querySelector("#certBag");
+    let draggedCert = null;
+    let selectedCert = null;
+    let placed = new Set();
+
+    function hasCert(key) {
+      return localStorage.getItem(key) === "true";
+    }
+
+    function initializeProgress() {
+      if (!localStorage.getItem("adventure_start")) {
+        localStorage.setItem("adventure_start", String(Date.now()));
+      }
+      let count = 0;
+      document.querySelectorAll(".hotspot[data-cert]").forEach(level => {
+        const complete = hasCert(level.dataset.cert);
+        level.classList.toggle("completed", complete);
+        if (complete) count += 1;
+      });
+      document.querySelector("#certCount").textContent = count;
+    }
+
+    function makeCertificate(cert) {
+      const badge = document.createElement("div");
+      badge.className = "certificate";
+      badge.draggable = true;
+      badge.dataset.type = cert.type;
+      badge.innerHTML = `<div style="font-size:1.8rem">${cert.icon}</div>${cert.name}`;
+      badge.addEventListener("dragstart", event => {
+        draggedCert = badge;
+        event.dataTransfer.setData("text/plain", cert.type);
+        requestAnimationFrame(() => badge.classList.add("dragging"));
+      });
+      badge.addEventListener("dragend", () => {
+        badge.classList.remove("dragging");
+        draggedCert = null;
+      });
+      badge.addEventListener("pointerup", event => {
+        if (event.pointerType !== "mouse") selectCertificate(badge);
+      });
+      badge.addEventListener("click", () => selectCertificate(badge));
+      return badge;
+    }
+
+    function selectCertificate(badge) {
+      if (badge.classList.contains("placed")) return;
+      selectedCert?.style.removeProperty("outline");
+      selectedCert = selectedCert === badge ? null : badge;
+      if (selectedCert) selectedCert.style.outline = "4px solid #5c8ec4";
+    }
+
+    function renderBag() {
+      bag.replaceChildren();
+      CERTS.filter(cert => hasCert(cert.storage)).forEach(cert => bag.appendChild(makeCertificate(cert)));
+      if (!bag.children.length) bag.innerHTML = '<span class="empty">目前還沒有憑證，先去挑戰關卡吧！</span>';
+    }
+
+    function placeCertificate(cert, slot) {
+      if (!cert || cert.classList.contains("placed")) return;
+      if (cert.dataset.type === slot.dataset.type) {
+        cert.classList.remove("dragging");
+        cert.style.removeProperty("outline");
+        cert.classList.add("placed");
+        slot.replaceChildren(cert);
+        slot.classList.add("correct");
+        placed.add(cert.dataset.type);
+        selectedCert = null;
+        if (placed.size === 3) setTimeout(showVictory, 450);
+      } else {
+        slot.classList.remove("wrong"); void slot.offsetWidth; slot.classList.add("wrong");
+        cert.classList.remove("dragging");
+      }
+    }
+
+    document.querySelectorAll(".slot").forEach(slot => {
+      slot.addEventListener("dragover", event => { event.preventDefault(); slot.classList.add("over"); });
+      slot.addEventListener("dragleave", () => slot.classList.remove("over"));
+      slot.addEventListener("drop", event => {
+        event.preventDefault(); slot.classList.remove("over"); placeCertificate(draggedCert, slot);
+      });
+      slot.addEventListener("click", () => placeCertificate(selectedCert, slot));
+    });
+
+    function showVictory() {
+      const start = Number(localStorage.getItem("adventure_start")) || Date.now();
+      const seconds = Math.max(0, Math.floor((Date.now() - start) / 1000));
+      const minutes = Math.floor(seconds / 60);
+      document.querySelector("#duration").textContent =
+        `${String(minutes).padStart(2, "0")} 分 ${String(seconds % 60).padStart(2, "0")} 秒`;
+      document.querySelector("#doorContent").classList.add("hidden");
+      document.querySelector("#victory").classList.add("show");
+    }
+
+    function clearProgress() {
+      ["cert_dynasty", "cert_idiom", "cert_warrior", "adventure_start"].forEach(key => localStorage.removeItem(key));
+      localStorage.setItem("adventure_start", String(Date.now()));
+      placed = new Set();
+      initializeProgress();
+      modal.classList.remove("show");
+    }
+
+    function restartAdventure() {
+      localStorage.clear();
+      sessionStorage.clear();
+      window.location.reload();
+    }
+
+    function dismissCover() {
+      sessionStorage.setItem("adventure_cover_seen", "true");
+      document.querySelector("#cover").classList.add("hidden");
+    }
+
+    const cover = document.querySelector("#cover");
+    if (sessionStorage.getItem("adventure_cover_seen") === "true") {
+      cover.classList.add("hidden");
+    }
+    cover.addEventListener("click", dismissCover);
+    cover.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") dismissCover();
+    });
+
+    document.querySelector("#openGate").addEventListener("click", () => {
+      placed = new Set();
+      document.querySelectorAll(".slot").forEach(slot => {
+        slot.className = "slot";
+        slot.innerHTML = `<span><span class="slot-label">${slot.dataset.type === "dynasty" ? "朝代" : slot.dataset.type === "idiom" ? "成語" : "勇者"}</span>等待憑證</span>`;
+      });
+      document.querySelector("#doorContent").classList.remove("hidden");
+      document.querySelector("#victory").classList.remove("show");
+      renderBag();
+      modal.classList.add("show");
+    });
+    document.querySelector("#closeModal").addEventListener("click", () => modal.classList.remove("show"));
+    modal.addEventListener("click", event => { if (event.target === modal) modal.classList.remove("show"); });
+    document.querySelector("#resetProgress").addEventListener("click", clearProgress);
+    document.querySelector("#again").addEventListener("click", restartAdventure);
+    window.addEventListener("pageshow", initializeProgress);
+    initializeProgress();
+  </script>
+</body>
+</html>
